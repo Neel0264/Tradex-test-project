@@ -1,3 +1,4 @@
+import MarketTicker from '@/components/MarketTicker';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
@@ -56,9 +57,10 @@ const Dashboard = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <div className="container mx-auto px-4 py-8">
+  <div className="min-h-screen bg-background">
+    <Header />
+    <MarketTicker />   
+    <div className="container mx-auto px-4 py-8">
         {/* New Strategies Advertisement */}
         <div className="mb-8 relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 p-1">
           <div className="bg-background rounded-xl p-6">

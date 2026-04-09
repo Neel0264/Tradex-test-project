@@ -19,8 +19,7 @@
     "request": "^2.88.2",
     "logkitx": "^1.0.0",
     "pino": "^8.17.2",
-    "zod": "^3.22.4"
-  },
-  "devDependencies": {
+    "zod": "^3.22.4",
+    "axios": "^1.6.0"
   }
 }

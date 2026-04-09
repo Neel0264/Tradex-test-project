@@ -1,34 +1,53 @@
-require('dotenv').config();
-
 const express = require('express');
 const cors = require('cors');
-const authRoutes = require('./routes/auth');
-const discussionRoutes = require('./routes/discussion');
-const strategyRoutes = require('./routes/strategy');
-const { errorHandler } = require('./middleware/errorHandler');
-const logger = require('./middleware/logger');
+const marketRoutes = require('./routes/market');
+const { WebSocketServer } = require('ws');
+const http = require('http');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Middleware
-app.use(cors());
+app.use(cors({
+  origin: 'http://localhost:8080',
+  credentials: true }));
 app.use(express.json());
-app.use(logger.logRequest);
 
-// Routes
+app.use('/api/market', marketRoutes);
+
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Server is running' });
-});
+  res.json({ status: 'ok', timestamp: new Date().toISOString() }); });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/discussions', discussionRoutes);
-app.use('/api/strategies', strategyRoutes);
+const server = http.createServer(app);
 
-// Error handling
-app.use(errorHandler);
+const wss = new WebSocketServer({ server, path: '/ws' });
 
-app.listen(PORT, () => {
+const { getCurrentPricesData } = require('./controllers/marketController');
+
+// websocket connection
+wss.on('connection', (ws) => {
+  console.log('✅ WebSocket client connected');
+
+  getCurrentPricesData().then(data => {
+    ws.send(JSON.stringify({ type: 'prices', data })); });
+
+  // send updates every 30 sec
+  const interval = setInterval(async () => {
+    try {
+      const data = await getCurrentPricesData();
+      if (ws.readyState === 1) { 
+        ws.send(JSON.stringify({ type: 'prices', data })); }
+    } catch (error) {
+      console.error('Error sending WebSocket data:', error); }
+  }, 30000);
+
+  ws.on('close', () => {
+    console.log('❌ WebSocket client disconnected');
+    clearInterval(interval); });
+
+  ws.on('error', (error) => {
+    console.error('WebSocket error:', error);
+    clearInterval(interval); });});
+
+server.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log(`📝 Health check: http://localhost:${PORT}/health`);
-});
+  console.log(`🔌 WebSocket server running on ws://localhost:${PORT}/ws`); });
